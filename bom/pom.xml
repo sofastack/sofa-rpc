@@ -29,7 +29,7 @@
         <polaris.version>1.2.2</polaris.version>
         <swagger.version>1.6.9</swagger.version>
         <asm.version>7.0</asm.version>
-        <guava.version>32.0.0-jre</guava.version>
+        <guava.version>33.7.2-jre</guava.version>
         <prometheus.client.version>0.16.0</prometheus.client.version>
         <!-- serialization -->
         <hessian.version>3.5.5</hessian.version>
