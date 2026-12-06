@@ -70,7 +70,7 @@
         <httpclient.version>4.5.13</httpclient.version>
         <httpcore.version>4.4.13</httpcore.version>
         <grpc.version>1.53.0</grpc.version>
-        <guava.version>32.0.0-jre</guava.version>
+        <guava.version>33.7.2-jre</guava.version>
         <transmittable.version>2.12.1</transmittable.version>
         <fury.version>0.4.1</fury.version>
         <fory.version>1.0.0</fory.version>
