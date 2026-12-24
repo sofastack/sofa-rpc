@@ -306,7 +306,7 @@ public class TripleServerTest {
         RpcRunningState.setDebugMode(false);
         try {
             int originInboundMessageSize = RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE);
-            Assert.assertEquals(2147483647, originInboundMessageSize);
+            Assert.assertEquals(8388608, originInboundMessageSize);
 
             ApplicationConfig applicationConfig = new ApplicationConfig().setAppName("triple-server1");
             int port = 50052;
@@ -351,7 +351,7 @@ public class TripleServerTest {
         boolean originDebugMode = RpcRunningState.isDebugMode();
         RpcRunningState.setDebugMode(false);
         int originInboundMessageSize = RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE);
-        Assert.assertEquals(2147483647, originInboundMessageSize);
+        Assert.assertEquals(8388608, originInboundMessageSize);
         RpcConfigs.putValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE, "4194304");
         try {
             ApplicationConfig applicationConfig = new ApplicationConfig().setAppName("triple-server1");
