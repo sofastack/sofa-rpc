@@ -19,12 +19,15 @@ package com.alipay.sofa.rpc.server;
 import com.alipay.sofa.rpc.common.RpcConstants;
 import com.alipay.sofa.rpc.config.ProviderConfig;
 import com.alipay.sofa.rpc.context.RpcInvokeContext;
+import com.alipay.sofa.rpc.core.exception.RpcErrorType;
 import com.alipay.sofa.rpc.core.exception.SofaRpcException;
 import com.alipay.sofa.rpc.core.request.SofaRequest;
 import com.alipay.sofa.rpc.core.response.SofaResponse;
 import com.alipay.sofa.rpc.filter.FilterChain;
 import com.alipay.sofa.rpc.filter.ProviderInvoker;
 import com.alipay.sofa.rpc.invoke.Invoker;
+
+import java.util.Map;
 
 /**
  * 服务端调用链入口
@@ -64,11 +67,33 @@ public class ProviderProxyInvoker implements Invoker {
      */
     @Override
     public SofaResponse invoke(SofaRequest request) throws SofaRpcException {
+        String methodName = request != null ? request.getMethodName() : null;
+        if (!isMethodAllowed(providerConfig, methodName)) {
+            throw new SofaRpcException(RpcErrorType.SERVER_NOT_FOUND_INVOKER,
+                "Method [" + methodName + "] is not allowed to invoke on service ["
+                    + (providerConfig != null ? providerConfig.getInterfaceId() : null) + "]");
+        }
         RpcInvokeContext.getContext().put(RpcConstants.INTERNAL_KEY_PROVIDER_FILTER_START_TIME_NANO, System.nanoTime());
         SofaResponse sofaResponse = filterChain.invoke(request);
         RpcInvokeContext.getContext().put(RpcConstants.INTERNAL_KEY_PROVIDER_FILTER_END_TIME_NANO, System.nanoTime());
         calculateProviderFilterTime();
         return sofaResponse;
+    }
+
+    /**
+     * Enforce provider include/exclude method limits computed by bootstrap.
+     */
+    static boolean isMethodAllowed(ProviderConfig providerConfig, String methodName) {
+        if (providerConfig == null || methodName == null) {
+            return false;
+        }
+        Map<String, Boolean> methodsLimit = providerConfig.getMethodsLimit();
+        if (methodsLimit == null) {
+            // Direct invoker usage without bootstrap: keep legacy behavior.
+            return true;
+        }
+        Boolean allowed = methodsLimit.get(methodName);
+        return allowed != null && allowed.booleanValue();
     }
 
     private void calculateProviderFilterTime() {
