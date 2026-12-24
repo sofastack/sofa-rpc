@@ -128,6 +128,13 @@ public class TripleServer implements Server {
     public void init(ServerConfig serverConfig) {
         this.serverConfig = serverConfig;
         bizThreadPool = initThreadPool(serverConfig);
+        int maxInboundMessageSize = RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE);
+        int payloadMax = RpcConfigs.getIntValue(RpcOptions.TRANSPORT_PAYLOAD_MAX);
+        if (maxInboundMessageSize <= 0 || maxInboundMessageSize > payloadMax) {
+            LOGGER.warn("transport.grpc.maxInboundMessageSize({}) is invalid or exceeds transport.payload.max({}), use {}",
+                maxInboundMessageSize, payloadMax, payloadMax);
+            maxInboundMessageSize = payloadMax;
+        }
         server = NettyServerBuilder.forPort(serverConfig.getPort()).
             fallbackHandlerRegistry(handlerRegistry)
             .bossEventLoopGroup(constructBossEventLoopGroup())
@@ -135,7 +142,7 @@ public class TripleServer implements Server {
             .executor(bizThreadPool)
             .channelType(constructChannel())
             .maxInboundMetadataSize(RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_METADATA_SIZE))
-            .maxInboundMessageSize(RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE))
+            .maxInboundMessageSize(maxInboundMessageSize)
             .permitKeepAliveTime(1, TimeUnit.SECONDS)
             .permitKeepAliveWithoutCalls(true)
             .build();
