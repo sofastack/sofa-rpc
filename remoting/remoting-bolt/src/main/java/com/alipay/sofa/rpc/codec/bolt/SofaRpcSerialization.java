@@ -281,7 +281,12 @@ public class SofaRpcSerialization extends DefaultCustomSerializer {
 
                     Serializer rpcSerializer = com.alipay.sofa.rpc.codec.SerializerFactory
                         .getSerializer(requestCommand.getSerializer());
-                    Object sofaRequest = ClassUtils.forName(requestCommand.getRequestClass()).newInstance();
+                    Class<?> requestClazz = ClassUtils.forName(requestCommand.getRequestClass());
+                    if (requestClazz == null || !RequestBase.class.isAssignableFrom(requestClazz)) {
+                        throw new DeserializationException("Illegal request class: "
+                            + requestCommand.getRequestClass());
+                    }
+                    Object sofaRequest = requestClazz.newInstance();
                     rpcSerializer.decode(new ByteArrayWrapperByteBuf(requestCommand.getContent()),
                         sofaRequest, headerMap);
 

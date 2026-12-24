@@ -19,12 +19,16 @@ package com.alipay.sofa.rpc.server;
 import com.alipay.sofa.rpc.common.RpcConstants;
 import com.alipay.sofa.rpc.config.ProviderConfig;
 import com.alipay.sofa.rpc.context.RpcInvokeContext;
+import com.alipay.sofa.rpc.core.exception.RpcErrorType;
 import com.alipay.sofa.rpc.core.exception.SofaRpcException;
 import com.alipay.sofa.rpc.core.request.SofaRequest;
 import com.alipay.sofa.rpc.core.response.SofaResponse;
 import com.alipay.sofa.rpc.filter.FilterChain;
 import com.alipay.sofa.rpc.filter.ProviderInvoker;
 import com.alipay.sofa.rpc.invoke.Invoker;
+
+import java.lang.reflect.Method;
+import java.util.Map;
 
 /**
  * 服务端调用链入口
@@ -64,11 +68,52 @@ public class ProviderProxyInvoker implements Invoker {
      */
     @Override
     public SofaResponse invoke(SofaRequest request) throws SofaRpcException {
+        if (!isMethodAllowed(providerConfig, request)) {
+            String methodName = request == null ? null : request.getMethodName();
+            throw new SofaRpcException(RpcErrorType.SERVER_NOT_FOUND_INVOKER,
+                "Method [" + methodName + "] is not allowed to invoke on service ["
+                    + (providerConfig != null ? providerConfig.getInterfaceId() : null) + "]");
+        }
         RpcInvokeContext.getContext().put(RpcConstants.INTERNAL_KEY_PROVIDER_FILTER_START_TIME_NANO, System.nanoTime());
         SofaResponse sofaResponse = filterChain.invoke(request);
         RpcInvokeContext.getContext().put(RpcConstants.INTERNAL_KEY_PROVIDER_FILTER_END_TIME_NANO, System.nanoTime());
         calculateProviderFilterTime();
         return sofaResponse;
+    }
+
+    /**
+     * Authorize the request before entering the provider filter chain.
+     * A request method must be declared by an interface that is assignable
+     * from the exported proxy interface, and when the bootstrap computed
+     * methodsLimit the method must be explicitly allowed by include/exclude.
+     * This blocks implementation-class internal methods and Object methods
+     * even when a direct invoker is used without bootstrap initialization.
+     */
+    static boolean isMethodAllowed(ProviderConfig providerConfig, SofaRequest request) {
+        if (providerConfig == null || request == null || request.getMethodName() == null) {
+            return false;
+        }
+        Method method = request.getMethod();
+        if (method == null) {
+            return false;
+        }
+        Class<?> declaringClass = method.getDeclaringClass();
+        if (declaringClass == null || !declaringClass.isInterface()) {
+            return false;
+        }
+        try {
+            Class<?> proxyClass = providerConfig.getProxyClass();
+            if (proxyClass == null || !proxyClass.isInterface() || !proxyClass.isAssignableFrom(declaringClass)) {
+                return false;
+            }
+        } catch (RuntimeException e) {
+            return false;
+        }
+        Map<String, Boolean> methodsLimit = providerConfig.getMethodsLimit();
+        if (methodsLimit != null) {
+            return Boolean.TRUE.equals(methodsLimit.get(request.getMethodName()));
+        }
+        return true;
     }
 
     private void calculateProviderFilterTime() {
