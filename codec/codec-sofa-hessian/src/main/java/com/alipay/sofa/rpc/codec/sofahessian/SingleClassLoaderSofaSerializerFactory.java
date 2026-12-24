@@ -20,6 +20,7 @@ import com.alipay.sofa.rpc.common.utils.StringUtils;
 import com.alipay.sofa.rpc.log.LogCodes;
 import com.alipay.sofa.rpc.log.Logger;
 import com.alipay.sofa.rpc.log.LoggerFactory;
+import com.caucho.hessian.io.AbstractHessianInput;
 import com.caucho.hessian.io.ArrayDeserializer;
 import com.caucho.hessian.io.Deserializer;
 import com.caucho.hessian.io.HessianProtocolException;
@@ -27,6 +28,7 @@ import com.caucho.hessian.io.JavaSerializer;
 import com.caucho.hessian.io.Serializer;
 import com.caucho.hessian.io.SerializerFactory;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -70,12 +72,12 @@ public class SingleClassLoaderSofaSerializerFactory extends SerializerFactory {
         Deserializer deserializer = getDeserializerFromCachedType(type);
 
         if (deserializer != null) {
-            return deserializer;
+            return wrapWithLengthLimit(deserializer);
         }
 
         deserializer = (Deserializer) _staticTypeMap.get(type);
         if (deserializer != null) {
-            return deserializer;
+            return wrapWithLengthLimit(deserializer);
         }
 
         if (type.startsWith("[")) {
@@ -107,10 +109,25 @@ public class SingleClassLoaderSofaSerializerFactory extends SerializerFactory {
         }
 
         if (deserializer != null) {
+            deserializer = wrapWithLengthLimit(deserializer);
             putDeserializerToCachedType(type, deserializer);
         }
 
         return deserializer;
+    }
+
+    @Override
+    public Object readList(AbstractHessianInput in, int length, String type) throws HessianProtocolException,
+                                                                              IOException {
+        HessianDecodeLimits.checkCollectionLength(length);
+        return super.readList(in, length, type);
+    }
+
+    protected Deserializer wrapWithLengthLimit(Deserializer deserializer) {
+        if (deserializer == null || deserializer instanceof LengthLimitedDeserializer) {
+            return deserializer;
+        }
+        return new LengthLimitedDeserializer(deserializer);
     }
 
     protected Deserializer getDeserializerFromCachedType(String type) {
