@@ -27,6 +27,7 @@ import com.caucho.hessian.io.JavaSerializer;
 import com.caucho.hessian.io.Serializer;
 import com.caucho.hessian.io.SerializerFactory;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -83,23 +84,34 @@ public class SingleClassLoaderSofaSerializerFactory extends SerializerFactory {
             deserializer = new ArrayDeserializer(subDeserializer);
         } else {
             ClassLoader appClassLoader = Thread.currentThread().getContextClassLoader();
+            String resolvedType = type;
             try {
+                // Resolve and validate the type name (e.g. blacklist) before loading the class.
+                if (classNameResolver != null) {
+                    resolvedType = classNameResolver.resolve(type);
+                }
                 if (!dynamicLoadEnable) {
                     Map<String, Object> typeMap = _typeNotFoundMap.get(appClassLoader);
                     if (typeMap != null) {
-                        if (typeMap.containsKey(type)) {
+                        if (typeMap.containsKey(resolvedType)) {
                             return null;
                         }
                     }
                 }
-                Class<?> cl = Class.forName(type, true, appClassLoader);
+                // Load without initialization so that no class initializer side effect can happen
+                // before the deserializer (and its security filters) has accepted the type.
+                Class<?> cl = Class.forName(resolvedType, false, appClassLoader);
                 deserializer = getDeserializer(cl);
+            } catch (HessianProtocolException e) {
+                throw e;
+            } catch (IOException e) {
+                throw new HessianProtocolException(e);
             } catch (Exception e) {
                 if (e instanceof ClassNotFoundException) {
                     if (!dynamicLoadEnable) {
-                        _typeNotFoundMap.computeIfAbsent(appClassLoader, k -> new ConcurrentHashMap<>(8)).put(type, NOT_FOUND);
+                        _typeNotFoundMap.computeIfAbsent(appClassLoader, k -> new ConcurrentHashMap<>(8)).put(resolvedType, NOT_FOUND);
                     }
-                    LOGGER.errorWithApp(null, LogCodes.getLog(LogCodes.ERROR_DECODE_CLASS_NOT_FOUND, getClass().getName(), type, appClassLoader));
+                    LOGGER.errorWithApp(null, LogCodes.getLog(LogCodes.ERROR_DECODE_CLASS_NOT_FOUND, getClass().getName(), resolvedType, appClassLoader));
                 } else {
                     LOGGER.errorWithApp(null, e.toString(), e);
                 }
@@ -130,7 +142,8 @@ public class SingleClassLoaderSofaSerializerFactory extends SerializerFactory {
         }
         try {
             ClassLoader appClassLoader = Thread.currentThread().getContextClassLoader();
-            Class<?> cl = Class.forName(type, true, appClassLoader);
+            String resolvedType = classNameResolver != null ? classNameResolver.resolve(type) : type;
+            Class<?> cl = Class.forName(resolvedType, false, appClassLoader);
             if (Throwable.class.isAssignableFrom(cl)) {
                 return this.getDeserializer(cl);
             }

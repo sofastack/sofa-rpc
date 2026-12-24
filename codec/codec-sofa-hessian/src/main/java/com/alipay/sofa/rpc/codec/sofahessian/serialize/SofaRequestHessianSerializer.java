@@ -49,7 +49,7 @@ public class SofaRequestHessianSerializer extends AbstractCustomHessianSerialize
             UnsafeByteArrayInputStream inputStream = new UnsafeByteArrayInputStream(data.array());
             Hessian2Input input = new Hessian2Input(inputStream);
             input.setSerializerFactory(serializerFactory);
-            Object object = input.readObject();
+            Object object = input.readObject(SofaRequest.class);
             SofaRequest tmp = (SofaRequest) object;
             String targetServiceName = tmp.getTargetServiceUniqueName();
             if (targetServiceName == null) {
@@ -85,7 +85,7 @@ public class SofaRequestHessianSerializer extends AbstractCustomHessianSerialize
             UnsafeByteArrayInputStream inputStream = new UnsafeByteArrayInputStream(data.array());
             Hessian2Input input = new Hessian2Input(inputStream);
             input.setSerializerFactory(serializerFactory);
-            Object object = input.readObject();
+            Object object = input.readObject(SofaRequest.class);
             SofaRequest sofaRequest = (SofaRequest) object;
             String targetServiceName = sofaRequest.getTargetServiceUniqueName();
             if (targetServiceName == null) {
