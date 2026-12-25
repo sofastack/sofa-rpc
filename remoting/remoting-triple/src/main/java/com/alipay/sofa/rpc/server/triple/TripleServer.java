@@ -39,6 +39,7 @@ import com.alipay.sofa.rpc.server.Server;
 import com.alipay.sofa.rpc.server.SofaRejectedExecutionHandler;
 import com.alipay.sofa.rpc.utils.SofaProtoUtils;
 import io.grpc.BindableService;
+import io.grpc.DecompressorRegistry;
 import io.grpc.MethodDescriptor;
 import io.grpc.ServerInterceptors;
 import io.grpc.ServerMethodDefinition;
@@ -132,8 +133,10 @@ public class TripleServer implements Server {
             fallbackHandlerRegistry(handlerRegistry)
             .bossEventLoopGroup(constructBossEventLoopGroup())
             .workerEventLoopGroup(constructWorkerEventLoopGroup())
-            .executor(bizThreadPool)
+            .executor(new ExceptionCatchingExecutor(bizThreadPool))
             .channelType(constructChannel())
+            .decompressorRegistry(DecompressorRegistry.getDefaultInstance().with(
+                new BoundedGzipDecompressor(), true))
             .maxInboundMetadataSize(RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_METADATA_SIZE))
             .maxInboundMessageSize(RpcConfigs.getIntValue(RpcOptions.TRANSPORT_GRPC_MAX_INBOUND_MESSAGE_SIZE))
             .permitKeepAliveTime(1, TimeUnit.SECONDS)
