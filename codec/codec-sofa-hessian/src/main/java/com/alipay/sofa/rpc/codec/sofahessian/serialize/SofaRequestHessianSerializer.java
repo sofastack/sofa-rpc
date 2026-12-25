@@ -16,6 +16,7 @@
  */
 package com.alipay.sofa.rpc.codec.sofahessian.serialize;
 
+import com.alipay.sofa.rpc.codec.sofahessian.HessianDecodeLimits;
 import com.alipay.sofa.rpc.common.RemotingConstants;
 import com.alipay.sofa.rpc.common.struct.UnsafeByteArrayInputStream;
 import com.alipay.sofa.rpc.common.struct.UnsafeByteArrayOutputStream;
@@ -45,6 +46,7 @@ public class SofaRequestHessianSerializer extends AbstractCustomHessianSerialize
     @Override
     public void decodeObjectByTemplate(AbstractByteBuf data, Map<String, String> context, SofaRequest template)
         throws SofaRpcException {
+        HessianDecodeLimits.setMaxCollectionLength(data.array().length);
         try {
             UnsafeByteArrayInputStream inputStream = new UnsafeByteArrayInputStream(data.array());
             Hessian2Input input = new Hessian2Input(inputStream);
@@ -76,11 +78,14 @@ public class SofaRequestHessianSerializer extends AbstractCustomHessianSerialize
             input.close();
         } catch (IOException e) {
             throw buildDeserializeError(e.getMessage(), e);
+        } finally {
+            HessianDecodeLimits.clear();
         }
     }
 
     @Override
     public SofaRequest decodeObject(AbstractByteBuf data, Map<String, String> context) throws SofaRpcException {
+        HessianDecodeLimits.setMaxCollectionLength(data.array().length);
         try {
             UnsafeByteArrayInputStream inputStream = new UnsafeByteArrayInputStream(data.array());
             Hessian2Input input = new Hessian2Input(inputStream);
@@ -106,6 +111,8 @@ public class SofaRequestHessianSerializer extends AbstractCustomHessianSerialize
             return sofaRequest;
         } catch (IOException e) {
             throw buildDeserializeError(e.getMessage(), e);
+        } finally {
+            HessianDecodeLimits.clear();
         }
     }
 
