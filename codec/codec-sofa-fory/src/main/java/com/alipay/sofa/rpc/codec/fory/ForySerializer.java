@@ -25,6 +25,7 @@ import com.alipay.sofa.rpc.codec.fory.serialize.SofaRequestForySerializer;
 import com.alipay.sofa.rpc.codec.fory.serialize.SofaResponseForySerializer;
 import com.alipay.sofa.rpc.common.config.RpcConfigKeys;
 import com.alipay.sofa.rpc.core.exception.SofaRpcException;
+import com.alipay.sofa.rpc.core.request.RequestBase;
 import com.alipay.sofa.rpc.core.request.SofaRequest;
 import com.alipay.sofa.rpc.core.response.SofaResponse;
 import com.alipay.sofa.rpc.ext.Extension;
@@ -70,8 +71,7 @@ public class ForySerializer extends AbstractSerializer {
                     .withAsyncCompilation(true)
                     .build();
 
-            // In Apache Fory, the security checker is set via
-            // classResolver.setClassChecker(ClassChecker).
+            // setTypeChecker also registers the resolver with the AllowListChecker.
             ClassResolver classResolver = (ClassResolver) foryInstance.getTypeResolver();
 
             if (checkerMode.equalsIgnoreCase(SerializeCheckStatus.DISABLE.name())) {
@@ -80,7 +80,6 @@ public class ForySerializer extends AbstractSerializer {
             } else if (checkerMode.equalsIgnoreCase(SerializeCheckStatus.WARN.name())) {
                 AllowListChecker blackListChecker = new AllowListChecker(AllowListChecker.CheckLevel.WARN);
                 classResolver.setTypeChecker(blackListChecker);
-                blackListChecker.addListener(classResolver);
                 List<String> blackList = BlackAndWhiteListFileLoader.SOFA_SERIALIZE_BLACK_LIST;
                 for (String key : blackList) {
                     blackListChecker.disallowClass(key + "*");
@@ -89,7 +88,8 @@ public class ForySerializer extends AbstractSerializer {
                 // STRICT mode: apply both whitelist and blacklist
                 AllowListChecker blackAndWhiteListChecker = new AllowListChecker(AllowListChecker.CheckLevel.STRICT);
                 classResolver.setTypeChecker(blackAndWhiteListChecker);
-                blackAndWhiteListChecker.addListener(classResolver);
+                // Fory resolves SofaRequest's superclass by name when reading compatible type metadata.
+                blackAndWhiteListChecker.allowClass(RequestBase.class.getName());
                 List<String> whiteList = BlackAndWhiteListFileLoader.SOFA_SERIALIZER_WHITE_LIST;
                 for (String key : whiteList) {
                     blackAndWhiteListChecker.allowClass(key + "*");
