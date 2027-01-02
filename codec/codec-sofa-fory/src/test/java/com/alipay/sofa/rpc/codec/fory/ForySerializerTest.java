@@ -35,6 +35,7 @@ import com.alipay.sofa.rpc.transport.AbstractByteBuf;
 import com.alipay.sofa.rpc.transport.ByteArrayWrapperByteBuf;
 import org.apache.fory.Fory;
 import org.apache.fory.config.Language;
+import org.apache.fory.exception.InsecureException;
 import org.apache.fory.memory.MemoryBuffer;
 import org.junit.Assert;
 import org.junit.Test;
@@ -243,7 +244,9 @@ public class ForySerializerTest {
             // expected: BlackListClass not in whitelist
         }
 
-        serializer.encode(whiteClassNullBlackClass, null);
+        serializer.encode(new DemoRequest(), null);
+        Assert.assertThrows(SofaRpcException.class, () -> serializer.encode(new UnlistedClass(), null));
+        assertBlacklistedFieldRejected(whiteClassNullBlackClass);
         try {
             serializer.encode(whiteClassHasBlackClass, null);
             Assert.fail();
@@ -256,7 +259,8 @@ public class ForySerializerTest {
         try {
             ForySerializer warnForySerializer = new ForySerializer();
 
-            warnForySerializer.encode(noneClassNullBlackClass, null);
+            warnForySerializer.encode(new UnlistedClass(), null);
+            assertBlacklistedFieldRejected(noneClassNullBlackClass);
 
             try {
                 warnForySerializer.encode(noneClassHasBlackClass, null);
@@ -272,7 +276,8 @@ public class ForySerializerTest {
                 // expected
             }
 
-            warnForySerializer.encode(whiteClassNullBlackClass, null);
+            warnForySerializer.encode(new DemoRequest(), null);
+            assertBlacklistedFieldRejected(whiteClassNullBlackClass);
             try {
                 warnForySerializer.encode(whiteClassHasBlackClass, null);
                 Assert.fail();
@@ -295,6 +300,18 @@ public class ForySerializerTest {
         } finally {
             System.getProperties().remove("sofa.rpc.codec.serialize.checkMode");
         }
+    }
+
+    public static class UnlistedClass {
+    }
+
+    private static void assertBlacklistedFieldRejected(Object value) {
+        // Fory 1.4 checks declared types when building metadata, even for null fields.
+        // Use a fresh resolver so these assertions do not depend on cached field metadata.
+        ForySerializer checker = new ForySerializer();
+        SofaRpcException error = Assert.assertThrows(SofaRpcException.class, () -> checker.encode(value, null));
+        Assert.assertTrue(error.getCause() instanceof InsecureException);
+        Assert.assertTrue(error.getCause().getMessage().contains(BlackListClass.class.getName()));
     }
 
     /**
