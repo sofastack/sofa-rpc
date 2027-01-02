@@ -1,0 +1,40 @@
+bom/pom.xml
+  s_eae1ec15f8627b::t_17ead04732819d 43
+codec/codec-sofa-fory/src/test/java/com/alipay/sofa/rpc/codec/fory/ForySerializerTest.java
+  s_eae1ec15f8627b::t_dd9b649314818b 38,247,262,279,304-307,312-313,315
+  s_eae1ec15f8627b::t_11d61668bf0794 248-249,263,280,308,314
+  s_eae1ec15f8627b::t_016ab754e7b1c2 309-311
+all/pom.xml
+  s_eae1ec15f8627b::t_78edb52d47c7e7 76
+codec/codec-sofa-fory/src/main/java/com/alipay/sofa/rpc/codec/fory/ForySerializer.java
+  s_eae1ec15f8627b::t_17ead04732819d 74
+  s_eae1ec15f8627b::t_c75c4e16e77e4c 28,91-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "f7fd982f64b6575e3031f6cf729be9384c594b0a",
+  "prompts": {},
+  "sessions": {
+    "s_eae1ec15f8627b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d553-fa15-7553-bd3d-f3b4755c3001",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "liujianjun.ljj <liujianjun.ljj@antgroup.com>"
+    }
+  },
+  "trace_turns": {
+    "t_016ab754e7b1c2": 1,
+    "t_11d61668bf0794": 2,
+    "t_17ead04732819d": 1,
+    "t_37867aa9055696": 1,
+    "t_45218b968ba1f5": 2,
+    "t_72b3dd6cf299be": 1,
+    "t_78edb52d47c7e7": 1,
+    "t_c75c4e16e77e4c": 2,
+    "t_dd9b649314818b": 1,
+    "t_e64e1d8f377a9b": 2
+  }
+}
